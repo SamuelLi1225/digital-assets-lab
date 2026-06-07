@@ -1,0 +1,731 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Digital Media Portfolio — 2D & 3D Works</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Mono:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<style>
+:root {
+  --bg: #f5f0e8;
+  --ink: #1a1410;
+  --rust: #c94a1a;
+  --gold: #d4a017;
+  --cream: #ede8dc;
+  --paper: #faf7f0;
+  --shadow: rgba(26,20,16,0.12);
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: 'DM Mono', monospace;
+  cursor: crosshair;
+}
+
+/* Grain overlay */
+body::before {
+  content: '';
+  position: fixed;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+  pointer-events: none;
+  z-index: 9999;
+  opacity: 0.6;
+}
+
+nav {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 20px 48px;
+  border-bottom: 2px solid var(--ink);
+  background: var(--paper);
+  position: sticky;
+  top: 0;
+  z-index: 100;
+}
+
+.nav-logo {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 28px;
+  letter-spacing: 3px;
+  color: var(--rust);
+}
+
+.nav-links {
+  display: flex;
+  gap: 32px;
+  list-style: none;
+  font-size: 11px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+}
+
+.nav-links a {
+  color: var(--ink);
+  text-decoration: none;
+  transition: color 0.2s;
+}
+
+.nav-links a:hover { color: var(--rust); }
+
+/* Hero */
+.hero {
+  padding: 80px 48px 60px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 48px;
+  align-items: end;
+  border-bottom: 2px solid var(--ink);
+  background: var(--paper);
+}
+
+.hero-title {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: clamp(64px, 8vw, 120px);
+  line-height: 0.9;
+  letter-spacing: -1px;
+}
+
+.hero-title span { color: var(--rust); }
+
+.hero-meta {
+  font-size: 12px;
+  letter-spacing: 1px;
+  line-height: 1.8;
+  color: #555;
+  border-left: 3px solid var(--rust);
+  padding-left: 20px;
+}
+
+.tool-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 20px;
+}
+
+.tag {
+  border: 1.5px solid var(--ink);
+  padding: 4px 12px;
+  font-size: 10px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  transition: all 0.2s;
+}
+
+.tag:hover {
+  background: var(--ink);
+  color: var(--bg);
+}
+
+/* Section */
+.section {
+  padding: 64px 48px;
+  border-bottom: 2px solid var(--ink);
+}
+
+.section-header {
+  display: flex;
+  align-items: baseline;
+  gap: 16px;
+  margin-bottom: 40px;
+}
+
+.section-num {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 48px;
+  color: var(--cream);
+  -webkit-text-stroke: 2px var(--ink);
+  line-height: 1;
+}
+
+.section-title {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 32px;
+  letter-spacing: 2px;
+}
+
+.section-tool {
+  font-size: 10px;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  color: var(--rust);
+  margin-left: auto;
+}
+
+/* Pixel Art Canvas */
+.pixel-grid {
+  display: inline-grid;
+  border: 2px solid var(--ink);
+  box-shadow: 6px 6px 0 var(--ink);
+  background: #1a1a2e;
+  image-rendering: pixelated;
+}
+
+.pixel-row { display: flex; }
+
+.pixel {
+  width: 18px;
+  height: 18px;
+  transition: transform 0.1s;
+}
+
+.pixel:hover { transform: scale(1.3); z-index: 10; position: relative; }
+
+.pixel-controls {
+  margin-top: 20px;
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.btn {
+  border: 2px solid var(--ink);
+  background: transparent;
+  font-family: 'DM Mono', monospace;
+  font-size: 11px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  padding: 8px 20px;
+  cursor: crosshair;
+  transition: all 0.15s;
+}
+
+.btn:hover, .btn.active {
+  background: var(--ink);
+  color: var(--bg);
+}
+
+.btn-rust {
+  border-color: var(--rust);
+  color: var(--rust);
+}
+
+.btn-rust:hover {
+  background: var(--rust);
+  color: white;
+}
+
+.color-palette {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.color-swatch {
+  width: 28px;
+  height: 28px;
+  border: 2px solid transparent;
+  cursor: crosshair;
+  transition: transform 0.1s;
+}
+
+.color-swatch:hover, .color-swatch.selected {
+  border-color: var(--ink);
+  transform: scale(1.2);
+}
+
+/* SVG Illustration */
+.svg-showcase {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 24px;
+}
+
+.svg-card {
+  border: 2px solid var(--ink);
+  background: var(--cream);
+  padding: 32px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  box-shadow: 4px 4px 0 var(--ink);
+  transition: transform 0.2s, box-shadow 0.2s;
+}
+
+.svg-card:hover {
+  transform: translate(-2px, -2px);
+  box-shadow: 6px 6px 0 var(--ink);
+}
+
+.svg-card svg { width: 100%; max-width: 160px; height: auto; }
+
+.svg-label {
+  font-size: 10px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: #777;
+}
+
+/* 3D Canvas */
+#three-canvas {
+  width: 100%;
+  height: 420px;
+  border: 2px solid var(--ink);
+  box-shadow: 6px 6px 0 var(--ink);
+  display: block;
+  cursor: grab;
+}
+
+#three-canvas:active { cursor: grabbing; }
+
+.three-controls {
+  margin-top: 16px;
+  display: flex;
+  gap: 12px;
+}
+
+/* Pixel editor layout */
+.pixel-layout {
+  display: flex;
+  gap: 40px;
+  align-items: flex-start;
+  flex-wrap: wrap;
+}
+
+.pixel-tools {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 160px;
+}
+
+.tool-label {
+  font-size: 9px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: #999;
+  margin-bottom: 6px;
+}
+
+footer {
+  padding: 32px 48px;
+  background: var(--ink);
+  color: var(--bg);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 11px;
+  letter-spacing: 1px;
+}
+
+.footer-logo {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 20px;
+  color: var(--rust);
+}
+
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(24px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.hero, .section { animation: fadeUp 0.6s ease both; }
+.section:nth-child(2) { animation-delay: 0.1s; }
+.section:nth-child(3) { animation-delay: 0.2s; }
+.section:nth-child(4) { animation-delay: 0.3s; }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="nav-logo">S.Li — Digital Media</div>
+  <ul class="nav-links">
+    <li><a href="#pixel">Pixel Art</a></li>
+    <li><a href="#vector">Vector</a></li>
+    <li><a href="#three">3D</a></li>
+  </ul>
+</nav>
+
+<section class="hero">
+  <div>
+    <div class="hero-title">2D &<br><span>3D</span><br>Digital<br>Media</div>
+  </div>
+  <div>
+    <div class="hero-meta">
+      Independent digital media specialist working across raster, vector, and 3D pipelines.<br><br>
+      Creating assets for games, simulations, and AI training datasets using industry-standard open-source toolchains.
+    </div>
+    <div class="tool-tags">
+      <span class="tag">GIMP</span>
+      <span class="tag">Inkscape</span>
+      <span class="tag">Krita</span>
+      <span class="tag">Libresprite</span>
+      <span class="tag">Blender</span>
+      <span class="tag">Godot</span>
+    </div>
+  </div>
+</section>
+
+<!-- PIXEL ART SECTION -->
+<section class="section" id="pixel">
+  <div class="section-header">
+    <div class="section-num">01</div>
+    <div class="section-title">Pixel Art Editor</div>
+    <div class="section-tool">Libresprite / Krita</div>
+  </div>
+
+  <div class="pixel-layout">
+    <div>
+      <div class="pixel-grid" id="pixel-grid"></div>
+    </div>
+
+    <div class="pixel-tools">
+      <div>
+        <div class="tool-label">Tools</div>
+        <div style="display:flex;flex-direction:column;gap:8px;">
+          <button class="btn active" id="tool-draw" onclick="setTool('draw')">✏ Draw</button>
+          <button class="btn" id="tool-erase" onclick="setTool('erase')">⬜ Erase</button>
+          <button class="btn" id="tool-fill" onclick="setTool('fill')">⬛ Fill</button>
+        </div>
+      </div>
+
+      <div>
+        <div class="tool-label">Palette</div>
+        <div class="color-palette" id="palette"></div>
+      </div>
+
+      <div>
+        <div class="tool-label">Actions</div>
+        <button class="btn btn-rust" onclick="clearCanvas()">Clear</button>
+        <div style="margin-top:8px;">
+          <button class="btn" onclick="loadPreset('character')">Load Character</button>
+        </div>
+        <div style="margin-top:8px;">
+          <button class="btn" onclick="loadPreset('landscape')">Load Landscape</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- SVG VECTOR SECTION -->
+<section class="section" id="vector">
+  <div class="section-header">
+    <div class="section-num">02</div>
+    <div class="section-title">Vector Illustrations</div>
+    <div class="section-tool">Inkscape / GIMP</div>
+  </div>
+
+  <div class="svg-showcase">
+    <!-- Mountain landscape -->
+    <div class="svg-card">
+      <svg viewBox="0 0 200 160" xmlns="http://www.w3.org/2000/svg">
+        <rect width="200" height="160" fill="#1a1a2e"/>
+        <circle cx="150" cy="35" r="22" fill="#d4a017" opacity="0.9"/>
+        <polygon points="0,160 60,60 120,160" fill="#2d4a3e"/>
+        <polygon points="40,160 110,40 180,160" fill="#1e3a2e"/>
+        <polygon points="80,160 150,70 220,160" fill="#2d4a3e"/>
+        <rect x="0" y="130" width="200" height="30" fill="#0d1a14"/>
+        <circle cx="30" cy="20" r="2" fill="white" opacity="0.8"/>
+        <circle cx="75" cy="12" r="1.5" fill="white" opacity="0.6"/>
+        <circle cx="120" cy="25" r="2" fill="white" opacity="0.7"/>
+        <circle cx="170" cy="8" r="1" fill="white" opacity="0.9"/>
+      </svg>
+      <div class="svg-label">Mountain Landscape</div>
+    </div>
+
+    <!-- Abstract geometric -->
+    <div class="svg-card">
+      <svg viewBox="0 0 200 160" xmlns="http://www.w3.org/2000/svg">
+        <rect width="200" height="160" fill="#f5f0e8"/>
+        <polygon points="100,20 180,140 20,140" fill="none" stroke="#1a1410" stroke-width="2.5"/>
+        <polygon points="100,45 155,130 45,130" fill="#c94a1a" opacity="0.7"/>
+        <polygon points="100,70 130,120 70,120" fill="#1a1410"/>
+        <circle cx="100" cy="80" r="12" fill="#d4a017"/>
+        <line x1="20" y1="140" x2="180" y2="140" stroke="#1a1410" stroke-width="2"/>
+        <line x1="100" y1="20" x2="100" y2="145" stroke="#1a1410" stroke-width="1" stroke-dasharray="4,4"/>
+      </svg>
+      <div class="svg-label">Geometric Study</div>
+    </div>
+
+    <!-- Character sprite -->
+    <div class="svg-card">
+      <svg viewBox="0 0 200 160" xmlns="http://www.w3.org/2000/svg">
+        <rect width="200" height="160" fill="#2d1b4e"/>
+        <!-- Body -->
+        <rect x="80" y="70" width="40" height="50" fill="#c94a1a" rx="4"/>
+        <!-- Head -->
+        <circle cx="100" cy="55" r="20" fill="#f0c070"/>
+        <!-- Eyes -->
+        <circle cx="93" cy="52" r="4" fill="#1a1410"/>
+        <circle cx="107" cy="52" r="4" fill="#1a1410"/>
+        <circle cx="94" cy="51" r="1.5" fill="white"/>
+        <circle cx="108" cy="51" r="1.5" fill="white"/>
+        <!-- Smile -->
+        <path d="M92 62 Q100 68 108 62" stroke="#1a1410" stroke-width="2" fill="none" stroke-linecap="round"/>
+        <!-- Arms -->
+        <rect x="60" y="72" width="18" height="10" fill="#c94a1a" rx="5"/>
+        <rect x="122" y="72" width="18" height="10" fill="#c94a1a" rx="5"/>
+        <!-- Legs -->
+        <rect x="82" y="118" width="14" height="28" fill="#1a1410" rx="4"/>
+        <rect x="104" y="118" width="14" height="28" fill="#1a1410" rx="4"/>
+        <!-- Hair -->
+        <path d="M80 44 Q100 25 120 44" fill="#1a1410"/>
+        <!-- Stars -->
+        <text x="20" y="30" fill="#d4a017" font-size="14">★</text>
+        <text x="160" y="50" fill="#d4a017" font-size="10">★</text>
+        <text x="30" y="140" fill="#d4a017" font-size="8">★</text>
+      </svg>
+      <div class="svg-label">Character Design</div>
+    </div>
+  </div>
+</section>
+
+<!-- 3D SECTION -->
+<section class="section" id="three">
+  <div class="section-header">
+    <div class="section-num">03</div>
+    <div class="section-title">3D Scene — Interactive</div>
+    <div class="section-tool">Blender / Three.js</div>
+  </div>
+
+  <canvas id="three-canvas"></canvas>
+
+  <div class="three-controls">
+    <button class="btn" onclick="addShape('box')">+ Cube</button>
+    <button class="btn" onclick="addShape('sphere')">+ Sphere</button>
+    <button class="btn" onclick="addShape('torus')">+ Torus</button>
+    <button class="btn btn-rust" onclick="clearScene()">Clear Scene</button>
+    <span style="font-size:11px;color:#999;margin-left:8px;align-self:center;">Drag to orbit · Scroll to zoom</span>
+  </div>
+</section>
+
+<footer>
+  <div class="footer-logo">S.Li</div>
+  <div>Digital Media Specialist — GIMP · Inkscape · Krita · Libresprite · Blender · Godot</div>
+  <div style="color:#555;">2D & 3D Pipeline</div>
+</footer>
+
+<script>
+// ========== PIXEL ART EDITOR ==========
+const GRID_SIZE = 24;
+const CELL_SIZE = 18;
+let currentColor = '#c94a1a';
+let currentTool = 'draw';
+let isDrawing = false;
+let pixelData = Array(GRID_SIZE).fill(null).map(() => Array(GRID_SIZE).fill('#1a1a2e'));
+
+const palette = ['#1a1a2e','#c94a1a','#d4a017','#2d4a3e','#f0c070','#6a0dad','#00aaff','#ff6b6b','#f5f0e8','#1a1410','#00ff88','#ffffff'];
+
+function initPixelGrid() {
+  const grid = document.getElementById('pixel-grid');
+  grid.style.gridTemplateColumns = `repeat(${GRID_SIZE}, ${CELL_SIZE}px)`;
+  grid.innerHTML = '';
+
+  for (let r = 0; r < GRID_SIZE; r++) {
+    for (let c = 0; c < GRID_SIZE; c++) {
+      const cell = document.createElement('div');
+      cell.className = 'pixel';
+      cell.style.background = pixelData[r][c];
+      cell.dataset.r = r;
+      cell.dataset.c = c;
+      cell.addEventListener('mousedown', () => { isDrawing = true; paint(r, c); });
+      cell.addEventListener('mouseenter', () => { if (isDrawing) paint(r, c); });
+      grid.appendChild(cell);
+    }
+  }
+
+  document.addEventListener('mouseup', () => isDrawing = false);
+}
+
+function paint(r, c) {
+  if (currentTool === 'draw') {
+    pixelData[r][c] = currentColor;
+    getCell(r, c).style.background = currentColor;
+  } else if (currentTool === 'erase') {
+    pixelData[r][c] = '#1a1a2e';
+    getCell(r, c).style.background = '#1a1a2e';
+  } else if (currentTool === 'fill') {
+    floodFill(r, c, pixelData[r][c], currentColor);
+    renderGrid();
+  }
+}
+
+function floodFill(r, c, target, replacement) {
+  if (r < 0 || r >= GRID_SIZE || c < 0 || c >= GRID_SIZE) return;
+  if (pixelData[r][c] !== target || pixelData[r][c] === replacement) return;
+  pixelData[r][c] = replacement;
+  floodFill(r+1,c,target,replacement);
+  floodFill(r-1,c,target,replacement);
+  floodFill(r,c+1,target,replacement);
+  floodFill(r,c-1,target,replacement);
+}
+
+function renderGrid() {
+  for (let r = 0; r < GRID_SIZE; r++)
+    for (let c = 0; c < GRID_SIZE; c++)
+      getCell(r, c).style.background = pixelData[r][c];
+}
+
+function getCell(r, c) {
+  return document.getElementById('pixel-grid').children[r * GRID_SIZE + c];
+}
+
+function setTool(tool) {
+  currentTool = tool;
+  ['draw','erase','fill'].forEach(t => {
+    document.getElementById('tool-'+t).classList.toggle('active', t === tool);
+  });
+}
+
+function clearCanvas() {
+  pixelData = Array(GRID_SIZE).fill(null).map(() => Array(GRID_SIZE).fill('#1a1a2e'));
+  renderGrid();
+}
+
+function loadPreset(type) {
+  clearCanvas();
+  if (type === 'character') {
+    const art = [
+      [10,9],[10,10],[10,11],[10,12],[10,13],[10,14],
+      [11,8],[11,9],[11,10],[11,11],[11,12],[11,13],[11,14],[11,15],
+      [12,9],[12,10],[12,11],[12,12],[12,13],[12,14],
+      [13,10],[13,13],[14,9],[14,10],[14,11],[14,12],[14,13],[14,14],
+      [15,9],[15,10],[15,11],[15,12],[15,13],[15,14],
+      [16,10],[16,11],[16,12],[16,13],[17,10],[17,13],
+      [18,10],[18,13],[19,10],[19,11],[19,12],[19,13]
+    ];
+    art.forEach(([r,c]) => { pixelData[r][c] = '#f0c070'; });
+    [[12,10],[12,13]].forEach(([r,c]) => { pixelData[r][c] = '#1a1410'; });
+    for(let c=9;c<=14;c++) pixelData[14][c] = '#c94a1a';
+    for(let c=9;c<=14;c++) pixelData[15][c] = '#c94a1a';
+  } else if (type === 'landscape') {
+    for(let c=0;c<GRID_SIZE;c++) for(let r=16;r<GRID_SIZE;r++) pixelData[r][c]='#2d4a3e';
+    for(let c=0;c<GRID_SIZE;c++) for(let r=18;r<GRID_SIZE;r++) pixelData[r][c]='#1e3a2e';
+    [[8,6],[7,7],[6,8],[5,9],[6,10],[7,11],[8,12]].forEach(([r,c])=>pixelData[r][c]='#f5f0e8');
+    for(let r=0;r<8;r++) for(let c=0;c<GRID_SIZE;c++) pixelData[r][c]='#1a1a2e';
+    [[2,18],[3,19],[1,20],[4,15],[2,8]].forEach(([r,c])=>pixelData[r][c]='#ffffff');
+    pixelData[3][12]='#d4a017'; pixelData[2][12]='#d4a017'; pixelData[3][11]='#d4a017'; pixelData[3][13]='#d4a017';
+  }
+  renderGrid();
+}
+
+function initPalette() {
+  const p = document.getElementById('palette');
+  palette.forEach(color => {
+    const sw = document.createElement('div');
+    sw.className = 'color-swatch' + (color === currentColor ? ' selected' : '');
+    sw.style.background = color;
+    sw.onclick = () => {
+      currentColor = color;
+      document.querySelectorAll('.color-swatch').forEach(s => s.classList.remove('selected'));
+      sw.classList.add('selected');
+    };
+    p.appendChild(sw);
+  });
+}
+
+// ========== THREE.JS 3D SCENE ==========
+let scene, camera, renderer, objects = [], isDragging = false;
+let prevMouse = {x:0,y:0}, rotation = {x:0.3,y:0.3};
+
+function initThree() {
+  const canvas = document.getElementById('three-canvas');
+  scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x1a1410);
+  scene.fog = new THREE.Fog(0x1a1410, 15, 40);
+
+  camera = new THREE.PerspectiveCamera(60, canvas.clientWidth / canvas.clientHeight, 0.1, 100);
+  camera.position.set(0, 3, 8);
+  camera.lookAt(0, 0, 0);
+
+  renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+  renderer.setSize(canvas.clientWidth, canvas.clientHeight);
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+  // Lights
+  const ambient = new THREE.AmbientLight(0xffeedd, 0.4);
+  scene.add(ambient);
+  const dirLight = new THREE.DirectionalLight(0xffd080, 1.2);
+  dirLight.position.set(5, 10, 5);
+  dirLight.castShadow = true;
+  scene.add(dirLight);
+  const pointLight = new THREE.PointLight(0xc94a1a, 1.5, 20);
+  pointLight.position.set(-4, 2, -2);
+  scene.add(pointLight);
+
+  // Grid floor
+  const gridHelper = new THREE.GridHelper(20, 20, 0x333322, 0x222211);
+  scene.add(gridHelper);
+
+  // Default objects
+  addShape('box');
+  addShape('sphere');
+  addShape('torus');
+
+  // Mouse controls
+  canvas.addEventListener('mousedown', e => { isDragging = true; prevMouse = {x:e.clientX,y:e.clientY}; });
+  canvas.addEventListener('mousemove', e => {
+    if (!isDragging) return;
+    rotation.y += (e.clientX - prevMouse.x) * 0.01;
+    rotation.x += (e.clientY - prevMouse.y) * 0.01;
+    prevMouse = {x:e.clientX,y:e.clientY};
+  });
+  canvas.addEventListener('mouseup', () => isDragging = false);
+  canvas.addEventListener('wheel', e => {
+    camera.position.z = Math.max(3, Math.min(20, camera.position.z + e.deltaY * 0.01));
+  });
+
+  animate();
+}
+
+const colors = [0xc94a1a, 0xd4a017, 0x2d4a3e, 0x6a0dad, 0x00aaff];
+let colorIdx = 0;
+
+function addShape(type) {
+  let geo;
+  const spread = 3;
+  const x = (Math.random()-0.5)*spread*2;
+  const z = (Math.random()-0.5)*spread*2;
+  const color = colors[colorIdx++ % colors.length];
+  const mat = new THREE.MeshStandardMaterial({ color, roughness:0.4, metalness:0.3 });
+
+  if (type === 'box') geo = new THREE.BoxGeometry(1,1,1);
+  else if (type === 'sphere') geo = new THREE.SphereGeometry(0.6,32,32);
+  else if (type === 'torus') geo = new THREE.TorusGeometry(0.6,0.25,16,50);
+
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.position.set(x, 0.6, z);
+  mesh.castShadow = true;
+  mesh.userData.rotSpeed = { x:(Math.random()-0.5)*0.02, y:(Math.random()-0.5)*0.02 };
+  scene.add(mesh);
+  objects.push(mesh);
+}
+
+function clearScene() {
+  objects.forEach(o => scene.remove(o));
+  objects = [];
+}
+
+function animate() {
+  requestAnimationFrame(animate);
+  objects.forEach(o => {
+    o.rotation.x += o.userData.rotSpeed.x;
+    o.rotation.y += o.userData.rotSpeed.y;
+  });
+  // Orbit camera
+  const r = camera.position.z;
+  camera.position.x = Math.sin(rotation.y) * r;
+  camera.position.y = 2 + rotation.x * 3;
+  camera.position.z = Math.cos(rotation.y) * r;
+  camera.lookAt(0, 0, 0);
+  renderer.render(scene, camera);
+}
+
+// Init everything
+initPixelGrid();
+initPalette();
+loadPreset('character');
+initThree();
+</script>
+</body>
+</html>
